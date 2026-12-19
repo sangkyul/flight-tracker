@@ -39,7 +39,10 @@ with app.app_context():
 
     errors = 0
     for r in results:
-        if r.get("error"):
+        if r.get("no_results"):
+            # Google Flights had nothing for this query today — not a failure.
+            logger.warning("Preset '%s' found no flights: %s", r.get("preset_label"), r.get("error"))
+        elif r.get("error"):
             logger.error("Preset '%s' failed: %s", r.get("preset_label"), r.get("error"))
             errors += 1
         else:

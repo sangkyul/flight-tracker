@@ -14,6 +14,11 @@ def _clean(flight: dict) -> dict:
     return {k: v for k, v in flight.items() if k != "raw_response"}
 
 
+def _is_empty_result_error(msg: str) -> bool:
+    """True if a SerpAPI error just means 'no flights found', not a real failure."""
+    return "hasn't returned any results" in (msg or "")
+
+
 def check_preset(preset) -> dict:
     """Run one search cycle for a preset.
 
@@ -45,6 +50,9 @@ def check_preset(preset) -> dict:
                 "SerpAPI returned no results: " + " | ".join(api_errors)
                 + f" — visit /api/debug-search/{preset.id} to inspect the raw query and response."
             )
+            # Google Flights simply had nothing for this query (as opposed to a
+            # bad key, invalid params, etc.) — callers may treat this as a warning.
+            base["no_results"] = all(_is_empty_result_error(e) for e in api_errors)
         elif preset.depart_date_to < date.today():
             base["error"] = (
                 "All departure dates are in the past — edit the route to use future dates."
